@@ -18,12 +18,41 @@ void dataset_liberer(Dataset *ds){
 }
 
 
+/*Verifie que les valeurs d'une ligne sont possibles (ex: presence 0 ou 1) */
+/*Parametre : e la ligne lue */
+/*Retour : 1 si la ligne est valide, 0 sinon */
+int ligne_valide(const Echantillon *e){
+
+    if (e->x[0] < 10 || e->x[0] > 35){      /*TempInt */
+        return 0;
+    }
+    if (e->x[1] < -30 || e->x[1] > 50){     /*TempExt */
+        return 0;
+    }
+    if (e->x[2] < 0 || e->x[2] > 100){      /*Humid */
+        return 0;
+    }
+    if (e->x[3] < 0 || e->x[3] > 2000){     /*Luminosite */
+        return 0;
+    }
+    if (e->x[4] != 0 && e->x[4] != 1){      /*Presence */
+        return 0;
+    }
+    if (e->y <= 0){                         /*Conso */
+        return 0;
+    }
+    return 1;
+}
+
+
 /*Charge le fichier csv dans ds, le tableau grandit avec realloc quand il est plein */
 /*Parametres : chemin du fichier, ds le dataset a remplir */
 /*Retour : 0 si ok, -1 si erreur (fichier ou memoire) */
 int csv_charger(const char *chemin, Dataset *ds){
 
     char ligne[TAILLE_LIGNE];
+    int num_ligne = 1;
+    int rejetees = 0;
 
     ds->n = 0;
     ds->capacite = CAPACITE_INITIALE;
@@ -52,9 +81,12 @@ int csv_charger(const char *chemin, Dataset *ds){
     while (fgets(ligne, TAILLE_LIGNE, f) != NULL){
 
         Echantillon e;
+        num_ligne++;
         int lus = sscanf(ligne, "%lf,%lf,%lf,%lf,%lf,%lf", &e.x[0], &e.x[1], &e.x[2], &e.x[3], &e.x[4], &e.y);
 
-        if (lus != 6){
+        if (lus != 6 || ligne_valide(&e) == 0){
+            printf("Ligne %d ignoree : %s", num_ligne, ligne);
+            rejetees++;
             continue;
         }
 
@@ -76,6 +108,11 @@ int csv_charger(const char *chemin, Dataset *ds){
     }
 
     fclose(f);
-    printf("%d lignes chargees\n", ds->n);
+    printf("%d lignes chargees, %d ignorees\n", ds->n, rejetees);
+
+    if (ds->n == 0){
+        dataset_liberer(ds);
+        return -1;
+    }
     return 0;
 }
