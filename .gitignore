@@ -1,0 +1,8 @@
+/energie
+/test_reseau
+*.exe
+*.o
+/poids_demo.txt
+/modele_invalide.txt
+/resultats/*
+!/resultats/.gitkeep
