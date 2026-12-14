@@ -116,3 +116,60 @@ int csv_charger(const char *chemin, Dataset *ds){
     }
     return 0;
 }
+
+
+/*Melange le tableau avec l'algorithme de Fisher-Yates */
+/*srand(GRAINE) est appele une seule fois dans le main pour avoir toujours le meme melange */
+/*Parametres : tab le tableau, n le nombre de lignes */
+void dataset_melanger(Echantillon *tab, int n){
+
+    for (int i = n - 1; i > 0; i--){
+        int j = rand() % (i + 1);
+        Echantillon tmp = tab[i];
+        tab[i] = tab[j];
+        tab[j] = tmp;
+    }
+}
+
+
+/*Copie n lignes de src dans un nouveau dataset dst (alloue avec malloc) */
+/*Retour : 0 si ok, -1 si erreur d'allocation */
+int copier_lignes(const Echantillon *src, int n, Dataset *dst){
+
+    dst->tab = malloc(n * sizeof(Echantillon));
+    if (dst->tab == NULL){
+        printf("Erreur d'allocation\n");
+        dst->n = 0;
+        dst->capacite = 0;
+        return -1;
+    }
+
+    for (int i = 0; i < n; i++){
+        dst->tab[i] = src[i];
+    }
+    dst->n = n;
+    dst->capacite = n;
+    return 0;
+}
+
+
+/*Separe le dataset (deja melange) en train et test */
+/*Parametres : ds le dataset complet, ratio la part du train (0.8), train et test a remplir */
+/*Retour : 0 si ok, -1 si erreur */
+int dataset_separer(const Dataset *ds, double ratio, Dataset *train, Dataset *test){
+
+    int n_train = (int)(ds->n * ratio);
+
+    if (copier_lignes(ds->tab, n_train, train) != 0){
+        return -1;
+    }
+
+    /*le test commence juste apres la derniere ligne du train (arithmetique de pointeurs) */
+    if (copier_lignes(ds->tab + n_train, ds->n - n_train, test) != 0){
+        dataset_liberer(train);
+        return -1;
+    }
+
+    printf("Train : %d lignes | Test : %d lignes\n", train->n, test->n);
+    return 0;
+}
