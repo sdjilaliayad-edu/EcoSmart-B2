@@ -173,3 +173,73 @@ int dataset_separer(const Dataset *ds, double ratio, Dataset *train, Dataset *te
     printf("Train : %d lignes | Test : %d lignes\n", train->n, test->n);
     return 0;
 }
+
+
+/*Calcule le min et le max de chaque colonne sur le TRAIN seulement */
+/*(si on utilise le test ici, le test n'est plus "jamais vu" : fuite d'information) */
+/*Parametres : train le jeu d'apprentissage brut, nz les bornes a remplir */
+void normalisation_calculer(const Dataset *train, Normalisation *nz){
+
+    for (int k = 0; k < NB_ENTREES; k++){
+        nz->min_x[k] = train->tab[0].x[k];
+        nz->max_x[k] = train->tab[0].x[k];
+    }
+    nz->min_y = train->tab[0].y;
+    nz->max_y = train->tab[0].y;
+
+    for (int i = 1; i < train->n; i++){
+        for (int k = 0; k < NB_ENTREES; k++){
+            if (train->tab[i].x[k] < nz->min_x[k]){
+                nz->min_x[k] = train->tab[i].x[k];
+            }
+            if (train->tab[i].x[k] > nz->max_x[k]){
+                nz->max_x[k] = train->tab[i].x[k];
+            }
+        }
+        if (train->tab[i].y < nz->min_y){
+            nz->min_y = train->tab[i].y;
+        }
+        if (train->tab[i].y > nz->max_y){
+            nz->max_y = train->tab[i].y;
+        }
+    }
+}
+
+
+/*Normalise 5 valeurs brutes : x' = (x - min) / (max - min) */
+/*Parametres : brut les valeurs des capteurs, norm le resultat, nz les bornes */
+void normaliser_entree(const double brut[NB_ENTREES], double norm[NB_ENTREES], const Normalisation *nz){
+
+    for (int k = 0; k < NB_ENTREES; k++){
+        double ecart = nz->max_x[k] - nz->min_x[k];
+        if (ecart == 0){
+            norm[k] = 0;
+        }
+        else {
+            norm[k] = (brut[k] - nz->min_x[k]) / ecart;
+        }
+    }
+}
+
+
+/*Normalise tout un dataset (les 5 entrees et la conso) avec les bornes du train */
+/*Parametres : ds le dataset (train ou test), nz les bornes */
+void normalisation_appliquer(Dataset *ds, const Normalisation *nz){
+
+    for (int i = 0; i < ds->n; i++){
+        double tmp[NB_ENTREES];
+        normaliser_entree(ds->tab[i].x, tmp, nz);
+        for (int k = 0; k < NB_ENTREES; k++){
+            ds->tab[i].x[k] = tmp[k];
+        }
+        ds->tab[i].y = (ds->tab[i].y - nz->min_y) / (nz->max_y - nz->min_y);
+    }
+}
+
+
+/*Remet une sortie normalisee en kWh : y = y' * (max - min) + min */
+/*Parametres : y_norm la valeur entre 0 et 1, nz les bornes */
+/*Retour : la consommation en kWh */
+double denormaliser_y(double y_norm, const Normalisation *nz){
+    return y_norm * (nz->max_y - nz->min_y) + nz->min_y;
+}
