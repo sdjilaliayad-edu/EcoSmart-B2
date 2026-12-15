@@ -265,3 +265,16 @@ Metriques evaluer(Reseau *r, const Dataset *test, const Normalisation *nz,
     }
     return m;
 }
+
+
+/*Predit la consommation pour 5 valeurs de capteurs */
+/*Parametres : r le reseau entraine, brut les 5 valeurs non normalisees, nz les bornes */
+/*Retour : la consommation predite en kWh */
+double predire_kwh(Reseau *r, const double brut[N_IN], const Normalisation *nz){
+
+    double x[N_IN];
+
+    normaliser_entree(brut, x, nz);
+    propagation_avant(r, x);
+    return denormaliser_y(r->sortie[0], nz);
+}
