@@ -75,3 +75,57 @@ void propagation_avant(Reseau *r, const double x[N_IN]){
         }
     }
 }
+
+
+/*Retropropagation : corrige les poids et les biais pour un exemple */
+/*Il faut avoir appele propagation_avant avec le meme x juste avant */
+/*Parametres : r le reseau, x les entrees, y la vraie valeur normalisee, eta le taux */
+/*Retour : rien, les poids de r sont modifies */
+void retropropagation(Reseau *r, const double x[N_IN], double y, double eta){
+
+    /*1) tous les deltas d'abord, de la sortie vers l'entree */
+    for (int k = 0; k < N_OUT; k++){
+        r->d3[k] = r->sortie[k] - y;
+        if (r->activation == ACT_SIGMOIDE){
+            r->d3[k] *= activation_derivee(r->z3[k], r->sortie[k], r->activation);
+        }
+    }
+
+    for (int j = 0; j < N_H2; j++){
+        double somme = 0;
+        for (int k = 0; k < N_OUT; k++){
+            somme += r->W3[j][k] * r->d3[k];
+        }
+        r->d2[j] = somme * activation_derivee(r->z2[j], r->a2[j], r->activation);
+    }
+
+    for (int i = 0; i < N_H1; i++){
+        double somme = 0;
+        for (int j = 0; j < N_H2; j++){
+            somme += r->W2[i][j] * r->d2[j];
+        }
+        r->d1[i] = somme * activation_derivee(r->z1[i], r->a1[i], r->activation);
+    }
+
+    /*2) ensuite seulement on corrige : W = W - eta * valeur de depart * delta d'arrivee */
+    for (int j = 0; j < N_H1; j++){
+        for (int i = 0; i < N_IN; i++){
+            r->W1[i][j] -= eta * x[i] * r->d1[j];
+        }
+        r->b1[j] -= eta * r->d1[j];
+    }
+
+    for (int j = 0; j < N_H2; j++){
+        for (int i = 0; i < N_H1; i++){
+            r->W2[i][j] -= eta * r->a1[i] * r->d2[j];
+        }
+        r->b2[j] -= eta * r->d2[j];
+    }
+
+    for (int j = 0; j < N_OUT; j++){
+        for (int i = 0; i < N_H2; i++){
+            r->W3[i][j] -= eta * r->a2[i] * r->d3[j];
+        }
+        r->b3[j] -= eta * r->d3[j];
+    }
+}
