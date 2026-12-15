@@ -10,6 +10,9 @@
 /*Role : menu du programme, enchaine les modules donnees, reseau et apprentissage */
 
 #define CHEMIN_CSV "data/energie_batiment.csv"
+#define FICHIER_ERREURS "resultats/erreurs_epoques.csv"
+#define FICHIER_PREDICTIONS "resultats/predictions_test.csv"
+#define FICHIER_POIDS "resultats/poids_finaux.txt"
 #define TAILLE_SAISIE 64
 
 
@@ -22,7 +25,9 @@ Dataset train;
 Dataset test;
 Normalisation nz;
 Reseau *reseau;
+Hyperparametres hp;
 int donnees_pretes;
+int modele_pret;
 
 }Contexte;
 
@@ -87,9 +92,51 @@ int preparer_donnees(Contexte *ctx){
             return -1;
         }
     }
+    else {
+        /*nouveau melange : le reseau a peut etre deja vu des lignes du nouveau test, on repart de zero */
+        reseau_initialiser(ctx->reseau);
+    }
+    ctx->modele_pret = 0;
 
     printf("Donnees pretes\n");
     return 0;
+}
+
+
+/*Entraine le reseau et ecrit l'erreur de chaque epoque dans resultats/ */
+/*Parametre : ctx le contexte */
+void etape_entrainer(Contexte *ctx){
+
+    printf("Entrainement : %d epoques, eta = %.2f\n", ctx->hp.nb_epoques, ctx->hp.eta);
+
+    if (entrainer(ctx->reseau, &ctx->train, &ctx->test, &ctx->hp, FICHIER_ERREURS) != 0){
+        printf("Erreur pendant l'entrainement\n");
+        return;
+    }
+    ctx->modele_pret = 1;
+    printf("Erreurs par epoque dans %s\n", FICHIER_ERREURS);
+}
+
+
+/*Evalue le reseau sur le jeu de test et affiche RMSE, MAE et R2 en kWh */
+/*Parametres : ctx le contexte, fichier ou ecrire les predictions (NULL = pas de fichier) */
+/*Retour : les metriques */
+Metriques etape_evaluer(Contexte *ctx, const char *fichier){
+
+    if (ctx->modele_pret == 0){
+        printf("Attention : le reseau n'est pas encore entraine\n");
+    }
+
+    Metriques m = evaluer(ctx->reseau, &ctx->test, &ctx->nz, fichier);
+    printf("RMSE = %.2f kWh | MAE = %.2f kWh | R2 = %.3f\n", m.rmse, m.mae, m.r2);
+
+    if (m.rmse < SEUIL_RMSE_KWH){
+        printf("Objectif RMSE < %.0f kWh : atteint\n", SEUIL_RMSE_KWH);
+    }
+    else {
+        printf("Objectif RMSE < %.0f kWh : pas atteint\n", SEUIL_RMSE_KWH);
+    }
+    return m;
 }
 
 
@@ -98,6 +145,10 @@ void afficher_menu(void){
     printf("\n===== EcoSmart : reseau de neurones 5-8-4-1 =====\n");
     printf("1. Charger et preparer les donnees\n");
     printf("2. Afficher le reseau (poids, BFS, DFS)\n");
+    printf("3. Demo : une iteration detaillee\n");
+    printf("4. Entrainer le reseau\n");
+    printf("5. Evaluer sur le jeu de test\n");
+    printf("6. Sauvegarder les poids\n");
     printf("0. Quitter\n");
     printf("Votre choix : ");
 }
@@ -107,6 +158,9 @@ int main(){
 
     Contexte ctx;
     memset(&ctx, 0, sizeof(Contexte));
+    ctx.hp.nb_epoques = NB_EPOQUES;
+    ctx.hp.eta = TAUX_APPRENTISSAGE;
+    ctx.hp.affichage = AFFICHAGE_TOUS_LES;
 
     /*une seule fois, pour avoir toujours le meme melange et les memes poids */
     srand(GRAINE);
@@ -120,15 +174,32 @@ int main(){
         if (choix == 1){
             preparer_donnees(&ctx);
         }
+        else if (choix >= 2 && choix <= 6 && ctx.donnees_pretes == 0){
+            printf("Chargez d'abord les donnees (choix 1)\n");
+        }
         else if (choix == 2){
-            if (ctx.reseau == NULL){
-                printf("Chargez d'abord les donnees (choix 1)\n");
+            reseau_afficher(ctx.reseau);
+            graphe_afficher_infos(ctx.reseau);
+            graphe_parcours_bfs(ctx.reseau);
+            graphe_parcours_dfs(ctx.reseau, 0);
+        }
+        else if (choix == 3){
+            /*la demo modifie les poids : on la fait sur une copie du reseau */
+            Reseau copie = *ctx.reseau;
+            demo_une_iteration(&copie, &ctx.train.tab[0], ctx.hp.eta);
+        }
+        else if (choix == 4){
+            etape_entrainer(&ctx);
+        }
+        else if (choix == 5){
+            etape_evaluer(&ctx, FICHIER_PREDICTIONS);
+        }
+        else if (choix == 6){
+            if (ctx.modele_pret == 0){
+                printf("Entrainez d'abord le reseau (choix 4)\n");
             }
-            else {
-                reseau_afficher(ctx.reseau);
-                graphe_afficher_infos(ctx.reseau);
-                graphe_parcours_bfs(ctx.reseau);
-                graphe_parcours_dfs(ctx.reseau, 0);
+            else if (reseau_sauvegarder(ctx.reseau, &ctx.nz, ctx.hp.nb_epoques, ctx.hp.eta, FICHIER_POIDS) == 0){
+                printf("Poids sauvegardes dans %s\n", FICHIER_POIDS);
             }
         }
         else if (choix != 0){
