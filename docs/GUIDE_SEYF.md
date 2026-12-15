@@ -25,7 +25,7 @@ EcoSmart estime la consommation horaire d’un bâtiment à partir de cinq mesur
 |---|---|
 | `Reseau` | Stocke les poids, les biais, les sommes pondérées, les activations et les termes d’erreur. |
 | `reseau_creer`, `reseau_liberer` | Allouent et libèrent une instance du réseau. |
-| `reseau_initialiser`, `reseau_afficher` | Initialisent ou affichent les poids et les biais. Les bornes d’initialisation suivent les méthodes de Xavier pour la sigmoïde et de He pour ReLU. |
+| `reseau_initialiser`, `reseau_afficher` | Initialisent ou affichent les poids et les biais. Les poids sont tirés entre `-sqrt(6/n)` et `+sqrt(6/n)`, où `n` est le nombre d’entrées du neurone. Les biais partent de zéro. |
 | `graphe_construire_adjacence` | Construit la matrice globale `18 × 18` en plaçant les trois blocs de poids aux indices correspondants. |
 | `graphe_parcours_bfs`, `graphe_parcours_dfs` | Illustrent la visite par niveaux et l’exploration en profondeur. |
 | `reseau_sauvegarder`, `reseau_charger` | Écrivent et relisent les paramètres appris, les bornes Min–Max et les réglages de l’entraînement. |
