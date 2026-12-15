@@ -1,9 +1,9 @@
-# مساهمات الفريق
+# Contributions de l’équipe
 
-كل واحد يزيد رابط الـPR والـcommits اللي فيها مساهمته بعد المراجعة. [مستودع EcoSmart-B2](https://github.com/sdjilaliayad-edu/EcoSmart-B2)
+Chaque membre complète sa ligne avec les liens vers sa pull request et les commits correspondant à son travail. [Dépôt EcoSmart-B2](https://github.com/sdjilaliayad-edu/EcoSmart-B2)
 
-| العضو | الفرع | الملفات والوظائف المرتبطة بالدور |
-|---|---|---|
-| Roberto Hernandez | `roberto-donnees` | `csv.h`، `csv.c`، `main.c`، التحقق من CSV، الفصل والتطبيع، وتجميع البرنامج والرندوات |
-| Seyf Djilali Ayad | `seyf-reseau` | `reseau.h`، `reseau.c`، `reseau_creer`، `reseau_initialiser`، `reseau_liberer`، `reseau_nb_parametres`، `reseau_afficher`، `reseau_sauvegarder`، `reseau_charger`، ودوال `graphe_*` |
-| Enzo | `enzo-apprentissage` | `apprentissage.h`، `apprentissage.c`، `propagation_avant`، `retropropagation`، `entrainer`، `evaluer`، `predire_kwh` وGitHub Actions |
+| Membre | Branche | Responsabilités | Pull request |
+|---|---|---|---|
+| Roberto Hernandez | `roberto-donnees` | `csv.h`, `csv.c`, `main.c`, validation du CSV, séparation et normalisation, intégration et préparation du rendu | [PR #2 – Module données](https://github.com/sdjilaliayad-edu/EcoSmart-B2/pull/2) |
+| Seyf Djilali Ayad | `seyf-reseau` | `reseau.h` et `reseau.c`, notamment `reseau_creer`, `reseau_initialiser`, `reseau_liberer`, `reseau_nb_parametres`, `reseau_afficher`, `reseau_sauvegarder`, `reseau_charger` et les fonctions `graphe_*` | [PR #1 – Réseau et graphe](https://github.com/sdjilaliayad-edu/EcoSmart-B2/pull/1) |
+| Enzo | `enzo-apprentissage` | `apprentissage.h` et `apprentissage.c`, notamment `propagation_avant`, `retropropagation`, `entrainer`, `evaluer` et `predire_kwh`, ainsi que GitHub Actions | À renseigner après publication |
