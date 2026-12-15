@@ -1,0 +1,45 @@
+# Auteur : Enzo (Membre 3)
+# Role : compiler et tester le projet sous Linux a chaque push
+name: tests
+
+on: [push]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Compiler sans aucun warning
+        run: make CFLAGS="-Wall -Wextra -Wpedantic -std=c99 -O2 -Werror"
+
+      - name: Test du reseau
+        run: make test-reseau
+
+      - name: Entrainer et evaluer (RMSE inferieure a 15 kWh)
+        run: ./energie --auto
+
+      - name: Fichiers resultats
+        run: |
+          sha256sum resultats/*
+          tail -n 1 resultats/erreurs_epoques.csv
+          head -n 11 resultats/predictions_test.csv
+
+      - name: Scenarios au clavier
+        run: |
+          printf '8\n7\n21\n8\n50\n400\n1\n7\n21\n-5\n50\n400\n1\n7\n24.5\n35\n50\n400\n1\n7\n18.8\n8\n50\n400\n0\n7\n21\n8\n50\n50\n1\n7\n21\n8\n85\n400\n1\n7\n23\n8\n50\n400\n1\n0\n' | ./energie | grep -o 'Consommation.*'
+
+      - name: Memoire (valgrind)
+        run: valgrind --leak-check=full --error-exitcode=1 ./energie --auto
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultats
+          path: resultats/*
