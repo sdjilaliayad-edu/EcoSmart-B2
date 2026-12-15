@@ -169,3 +169,41 @@ void demo_une_iteration(Reseau *r, const Echantillon *e, double eta){
     ecart = r->sortie[0] - e->y;
     printf("Apres correction : prediction = %.4f | erreur = %.6f\n", r->sortie[0], ecart * ecart);
 }
+
+
+/*Entraine le reseau : a chaque epoque on passe une fois sur toutes les lignes du train */
+/*Parametres : r le reseau, train et test normalises (train est remelange), */
+/*             hp les reglages, fichier_erreurs le csv des MSE a ecrire */
+/*Retour : 0 si ok, -1 si le fichier ne s'ouvre pas */
+int entrainer(Reseau *r, Dataset *train, const Dataset *test,
+              const Hyperparametres *hp, const char *fichier_erreurs){
+
+    FILE *f = fopen(fichier_erreurs, "w");
+    if (f == NULL){
+        printf("Impossible d'ouvrir %s\n", fichier_erreurs);
+        return -1;
+    }
+    fprintf(f, "epoque;mse_train;mse_test\n");
+
+    for (int ep = 1; ep <= hp->nb_epoques; ep++){
+
+        dataset_melanger(train->tab, train->n);
+
+        for (int i = 0; i < train->n; i++){
+            propagation_avant(r, train->tab[i].x);
+            retropropagation(r, train->tab[i].x, train->tab[i].y, hp->eta);
+        }
+
+        /*le test sert seulement a mesurer, jamais a corriger les poids */
+        double mse_train = calculer_mse(r, train);
+        double mse_test = calculer_mse(r, test);
+        fprintf(f, "%d;%.6f;%.6f\n", ep, mse_train, mse_test);
+
+        if (ep == 1 || (hp->affichage > 0 && ep % hp->affichage == 0)){
+            printf("Epoque %4d | MSE train = %.6f | MSE test = %.6f\n", ep, mse_train, mse_test);
+        }
+    }
+
+    fclose(f);
+    return 0;
+}
