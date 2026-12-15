@@ -160,6 +160,12 @@ int dataset_separer(const Dataset *ds, double ratio, Dataset *train, Dataset *te
 
     int n_train = (int)(ds->n * ratio);
 
+    /*il faut au moins une ligne dans le train et une dans le test */
+    if (n_train < 1 || ds->n - n_train < 1){
+        printf("Pas assez de lignes pour separer train et test (%d lignes)\n", ds->n);
+        return -1;
+    }
+
     if (copier_lignes(ds->tab, n_train, train) != 0){
         return -1;
     }
@@ -226,13 +232,21 @@ void normaliser_entree(const double brut[NB_ENTREES], double norm[NB_ENTREES], c
 /*Parametres : ds le dataset (train ou test), nz les bornes */
 void normalisation_appliquer(Dataset *ds, const Normalisation *nz){
 
+    double ecart_y = nz->max_y - nz->min_y;
+
     for (int i = 0; i < ds->n; i++){
         double tmp[NB_ENTREES];
         normaliser_entree(ds->tab[i].x, tmp, nz);
         for (int k = 0; k < NB_ENTREES; k++){
             ds->tab[i].x[k] = tmp[k];
         }
-        ds->tab[i].y = (ds->tab[i].y - nz->min_y) / (nz->max_y - nz->min_y);
+        /*si toutes les conso sont pareilles on evite la division par zero */
+        if (ecart_y == 0){
+            ds->tab[i].y = 0;
+        }
+        else {
+            ds->tab[i].y = (ds->tab[i].y - nz->min_y) / ecart_y;
+        }
     }
 }
 
