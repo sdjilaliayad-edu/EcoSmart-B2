@@ -31,6 +31,7 @@ jobs:
           sha256sum resultats/*
           tail -n 1 resultats/erreurs_epoques.csv
           head -n 11 resultats/predictions_test.csv
+          cat resultats/poids_finaux.txt
 
       - name: Scenarios au clavier
         run: |
