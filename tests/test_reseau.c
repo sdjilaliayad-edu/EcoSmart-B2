@@ -33,9 +33,9 @@ static void verifier_initialisation(Activation act)
     b = reseau_creer(act);
     assert(a != NULL && b != NULL);
     assert(a->activation == act && b->activation == act);
-    l1 = sqrt(6.0 / (act == ACT_RELU ? N_IN : N_IN + N_H1));
-    l2 = sqrt(6.0 / (act == ACT_RELU ? N_H1 : N_H1 + N_H2));
-    l3 = sqrt(6.0 / (act == ACT_RELU ? N_H2 : N_H2 + N_OUT));
+    l1 = sqrt(6.0 / N_IN);
+    l2 = sqrt(6.0 / N_H1);
+    l3 = sqrt(6.0 / N_H2);
     for (i = 0; i < N_IN; i++) {
         verifier_ligne(a->W1[i], b->W1[i], N_H1, l1);
     }
@@ -45,9 +45,13 @@ static void verifier_initialisation(Activation act)
     for (i = 0; i < N_H2; i++) {
         verifier_ligne(a->W3[i], b->W3[i], N_OUT, l3);
     }
-    verifier_ligne(a->b1, b->b1, N_H1, 0.1);
-    verifier_ligne(a->b2, b->b2, N_H2, 0.1);
-    verifier_ligne(a->b3, b->b3, N_OUT, 0.1);
+    for (i = 0; i < N_H1; i++) {
+        assert(a->b1[i] == 0.0 && b->b1[i] == 0.0);
+    }
+    for (i = 0; i < N_H2; i++) {
+        assert(a->b2[i] == 0.0 && b->b2[i] == 0.0);
+    }
+    assert(a->b3[0] == 0.0 && b->b3[0] == 0.0);
     reseau_liberer(a);
     reseau_liberer(b);
 }
