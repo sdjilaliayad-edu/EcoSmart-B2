@@ -211,7 +211,7 @@ int entrainer(Reseau *r, Dataset *train, const Dataset *test,
 
 /*Evalue le reseau sur le test, en kWh */
 /*Parametres : r le reseau, test le jeu de test normalise, nz les bornes, */
-/*             fichier_predictions le csv a ecrire */
+/*             fichier_predictions le csv a ecrire (NULL = pas de fichier) */
 /*Retour : RMSE, MAE et R2 (tout a 0 si le test est vide) */
 Metriques evaluer(Reseau *r, const Dataset *test, const Normalisation *nz,
                   const char *fichier_predictions){
@@ -226,11 +226,14 @@ Metriques evaluer(Reseau *r, const Dataset *test, const Normalisation *nz,
         return m;
     }
 
-    FILE *f = fopen(fichier_predictions, "w");
-    if (f == NULL){
-        printf("Impossible d'ouvrir %s\n", fichier_predictions);
+    FILE *f = NULL;
+    if (fichier_predictions != NULL){
+        f = fopen(fichier_predictions, "w");
+        if (f == NULL){
+            printf("Impossible d'ouvrir %s\n", fichier_predictions);
+        }
     }
-    else {
+    if (f != NULL){
         fprintf(f, "reel;predit;ecart\n");
     }
 
