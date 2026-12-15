@@ -207,3 +207,61 @@ int entrainer(Reseau *r, Dataset *train, const Dataset *test,
     fclose(f);
     return 0;
 }
+
+
+/*Evalue le reseau sur le test, en kWh */
+/*Parametres : r le reseau, test le jeu de test normalise, nz les bornes, */
+/*             fichier_predictions le csv a ecrire */
+/*Retour : RMSE, MAE et R2 (tout a 0 si le test est vide) */
+Metriques evaluer(Reseau *r, const Dataset *test, const Normalisation *nz,
+                  const char *fichier_predictions){
+
+    Metriques m = {0, 0, 0};
+    double somme_carres = 0;    /*somme des ecarts au carre */
+    double somme_abs = 0;       /*somme des ecarts sans le signe */
+    double somme_total = 0;     /*ecarts a la moyenne, pour le R2 */
+    double moyenne = 0;
+
+    if (test->n == 0){
+        return m;
+    }
+
+    FILE *f = fopen(fichier_predictions, "w");
+    if (f == NULL){
+        printf("Impossible d'ouvrir %s\n", fichier_predictions);
+    }
+    else {
+        fprintf(f, "reel;predit;ecart\n");
+    }
+
+    for (int i = 0; i < test->n; i++){
+        moyenne += denormaliser_y(test->tab[i].y, nz);
+    }
+    moyenne = moyenne / test->n;
+
+    for (int i = 0; i < test->n; i++){
+        propagation_avant(r, test->tab[i].x);
+        double reel = denormaliser_y(test->tab[i].y, nz);
+        double predit = denormaliser_y(r->sortie[0], nz);
+        double ecart = predit - reel;
+
+        somme_carres += ecart * ecart;
+        somme_abs += fabs(ecart);
+        somme_total += (reel - moyenne) * (reel - moyenne);
+
+        if (f != NULL){
+            fprintf(f, "%.1f;%.1f;%.1f\n", reel, predit, ecart);
+        }
+    }
+
+    if (f != NULL){
+        fclose(f);
+    }
+
+    m.rmse = sqrt(somme_carres / test->n);
+    m.mae = somme_abs / test->n;
+    if (somme_total > 0){
+        m.r2 = 1.0 - somme_carres / somme_total;
+    }
+    return m;
+}
