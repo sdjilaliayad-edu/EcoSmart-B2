@@ -129,3 +129,43 @@ void retropropagation(Reseau *r, const double x[N_IN], double y, double eta){
         r->b3[j] -= eta * r->d3[j];
     }
 }
+
+
+/*Erreur quadratique moyenne du reseau sur un dataset normalise */
+/*Parametres : r le reseau, ds les donnees (train ou test) */
+/*Retour : la MSE (0 si le dataset est vide) */
+double calculer_mse(Reseau *r, const Dataset *ds){
+
+    double somme = 0;
+
+    if (ds->n == 0){
+        return 0;
+    }
+    for (int i = 0; i < ds->n; i++){
+        propagation_avant(r, ds->tab[i].x);
+        double ecart = r->sortie[0] - ds->tab[i].y;
+        somme += ecart * ecart;
+    }
+    return somme / ds->n;
+}
+
+
+/*Montre une seule correction sur un exemple : l'erreur doit baisser */
+/*Parametres : r le reseau (ses poids sont modifies), e l'exemple normalise, eta le taux */
+/*Retour : rien, affiche les resultats */
+void demo_une_iteration(Reseau *r, const Echantillon *e, double eta){
+
+    double ecart;
+
+    propagation_avant(r, e->x);
+    ecart = r->sortie[0] - e->y;
+    printf("Valeur reelle (normalisee) : %.4f\n", e->y);
+    printf("Avant correction : prediction = %.4f | erreur = %.6f\n", r->sortie[0], ecart * ecart);
+
+    retropropagation(r, e->x, e->y, eta);
+    printf("Delta de sortie = %.6f\n", r->d3[0]);
+
+    propagation_avant(r, e->x);
+    ecart = r->sortie[0] - e->y;
+    printf("Apres correction : prediction = %.4f | erreur = %.6f\n", r->sortie[0], ecart * ecart);
+}
